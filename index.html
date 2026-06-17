@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>鹿野集市 商家后台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="admin-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">鹿</span>
+          <span>商家后台</span>
+        </div>
+        <nav class="side-nav" aria-label="后台导航">
+          <button class="active" data-view-button="dashboard" type="button">概览</button>
+          <button data-view-button="products" type="button">商品</button>
+          <button data-view-button="campaigns" type="button">营销</button>
+          <button data-view-button="orders" type="button">订单</button>
+        </nav>
+      </aside>
+
+      <main class="admin-main">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h1 style="margin: 0;">运营中心</h1>
+            <span class="small">商品、订单、营销活动一处管理</span>
+          </div>
+          <a class="secondary" href="https://liverpoolfc01.github.io/ecommerce-h5/">打开 H5 用户端</a>
+        </div>
+
+        <section id="dashboard" class="view active">
+          <div class="metrics">
+            <article class="card metric"><span class="small">商品数量</span><strong id="mProducts">0</strong></article>
+            <article class="card metric"><span class="small">订单数量</span><strong id="mOrders">0</strong></article>
+            <article class="card metric"><span class="small">活动数量</span><strong id="mCampaigns">0</strong></article>
+            <article class="card metric"><span class="small">订单总额</span><strong id="mRevenue">¥0</strong></article>
+          </div>
+          <div class="split">
+            <section class="panel">
+              <div class="panel-header"><h3>最新订单</h3></div>
+              <div class="panel-body" id="recentOrders"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><h3>进行中的营销</h3></div>
+              <div class="panel-body" id="activeCampaigns"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="products" class="view">
+          <div class="section-title">
+            <h2>添加商品</h2>
+            <span>静态演示版会保存到当前浏览器</span>
+          </div>
+          <div class="split">
+            <form id="productForm" class="panel panel-body form-grid">
+              <label>商品名<input name="name" placeholder="例如：轻量徒步鞋" required /></label>
+              <label>分类<input name="category" placeholder="例如：鞋履" required /></label>
+              <label>价格<input name="price" type="number" min="0" step="0.01" required /></label>
+              <label>库存<input name="stock" type="number" min="0" step="1" required /></label>
+              <label class="full">图片 URL<input name="image" placeholder="https://..." required /></label>
+              <label>状态<select name="status"><option>上架</option><option>下架</option></select></label>
+              <button class="primary" type="submit">添加商品</button>
+            </form>
+            <table class="table">
+              <thead><tr><th>商品</th><th>价格</th><th>库存</th><th>状态</th></tr></thead>
+              <tbody id="productRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="campaigns" class="view">
+          <div class="section-title">
+            <h2>营销活动</h2>
+            <span>支持优惠券、拼团、抽奖</span>
+          </div>
+          <div class="split">
+            <form id="campaignForm" class="panel panel-body form-grid">
+              <label>活动名称<input name="title" placeholder="例如：周末秒杀券" required /></label>
+              <label>类型<select name="type"><option>优惠券</option><option>拼团</option><option>抽奖</option></select></label>
+              <label class="full">规则<input name="value" placeholder="例如：满300减50 / 5人成团 / 每单1次" required /></label>
+              <label>开始日期<input name="starts_at" type="date" required /></label>
+              <label>结束日期<input name="ends_at" type="date" required /></label>
+              <label>状态<select name="status"><option>进行中</option><option>预热</option><option>已结束</option></select></label>
+              <button class="primary" type="submit">创建活动</button>
+            </form>
+            <div id="campaignRows" class="grid"></div>
+          </div>
+        </section>
+
+        <section id="orders" class="view">
+          <div class="section-title">
+            <h2>订单管理</h2>
+            <span>处理用户下单、发货状态</span>
+          </div>
+          <table class="table">
+            <thead><tr><th>订单</th><th>客户</th><th>商品</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="orderRows"></tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+    <div id="toast" class="toast"></div>
+
+    <script>
+      const seed = {
+        products: [
+          { id: 1, name: "山野轻冲锋衣", category: "户外服饰", price: 399, stock: 120, image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80", status: "上架" },
+          { id: 2, name: "城市通勤双肩包", category: "箱包", price: 219, stock: 86, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80", status: "上架" },
+          { id: 3, name: "低温冷萃咖啡杯", category: "生活方式", price: 89, stock: 240, image: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=900&q=80", status: "上架" }
+        ],
+        campaigns: [
+          { id: 1, title: "新人券满200减30", type: "优惠券", value: "满200减30", starts_at: "2026-06-17", ends_at: "2026-07-17", status: "进行中" },
+          { id: 2, title: "三人成团享85折", type: "拼团", value: "3人成团，85折", starts_at: "2026-06-17", ends_at: "2026-07-01", status: "进行中" },
+          { id: 3, title: "下单抽露营礼包", type: "抽奖", value: "每单1次抽奖", starts_at: "2026-06-20", ends_at: "2026-07-20", status: "预热" }
+        ],
+        orders: [
+          { id: 1001, customer: "测试用户", phone: "13800000000", address: "上海市测试路 1 号", items: [{ name: "山野轻冲锋衣", qty: 1 }], total: 399, campaign: "新人券满200减30", status: "待发货", created_at: Date.now() }
+        ]
+      };
+      const read = (key) => JSON.parse(localStorage.getItem(key) || JSON.stringify(seed[key]));
+      const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+      const state = { products: read("products"), campaigns: read("campaigns"), orders: read("orders") };
+      const money = (value) => `¥${Number(value).toFixed(2).replace(".00", "")}`;
+      const toast = (text) => {
+        const node = document.querySelector("#toast");
+        node.textContent = text;
+        node.classList.add("show");
+        setTimeout(() => node.classList.remove("show"), 2200);
+      };
+      const values = (form) => Object.fromEntries(new FormData(form).entries());
+
+      document.querySelectorAll("[data-view-button]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".view").forEach((node) => node.classList.toggle("active", node.id === button.dataset.viewButton));
+          document.querySelectorAll("[data-view-button]").forEach((node) => node.classList.toggle("active", node === button));
+        });
+      });
+
+      function renderDashboard() {
+        document.querySelector("#mProducts").textContent = state.products.length;
+        document.querySelector("#mOrders").textContent = state.orders.length;
+        document.querySelector("#mCampaigns").textContent = state.campaigns.length;
+        document.querySelector("#mRevenue").textContent = money(state.orders.reduce((sum, item) => sum + Number(item.total), 0));
+        document.querySelector("#recentOrders").innerHTML = state.orders.slice(0, 5).map((item) => `
+          <div class="order-line">
+            <div class="row" style="justify-content: space-between;"><strong>#${item.id} ${item.customer}</strong><span class="tag">${item.status}</span></div>
+            <span class="small">${item.items.map((p) => `${p.name}×${p.qty}`).join("，")}</span>
+            <span>${money(item.total)}</span>
+          </div>
+        `).join("");
+        document.querySelector("#activeCampaigns").innerHTML = state.campaigns.slice(0, 5).map((item) => `
+          <div class="campaign-line">
+            <div class="row" style="justify-content: space-between;"><strong>${item.title}</strong><span class="tag">${item.type}</span></div>
+            <span class="small">${item.value}</span>
+          </div>
+        `).join("");
+      }
+
+      function renderProducts() {
+        document.querySelector("#productRows").innerHTML = state.products.map((item) => `
+          <tr>
+            <td><strong>${item.name}</strong><br><span class="small">${item.category}</span></td>
+            <td>${money(item.price)}</td>
+            <td>${item.stock}</td>
+            <td><span class="tag">${item.status}</span></td>
+          </tr>
+        `).join("");
+      }
+
+      function renderCampaigns() {
+        document.querySelector("#campaignRows").innerHTML = state.campaigns.map((item) => `
+          <article class="card">
+            <div class="card-body">
+              <div class="row" style="justify-content: space-between;"><span class="tag ${item.type === "抽奖" ? "gold" : ""}">${item.type}</span><span class="small">${item.status}</span></div>
+              <h3 style="margin-top: 12px;">${item.title}</h3>
+              <p class="small">${item.value}</p>
+              <p class="small">${item.starts_at} 至 ${item.ends_at}</p>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function renderOrders() {
+        document.querySelector("#orderRows").innerHTML = state.orders.map((item) => `
+          <tr>
+            <td>#${item.id}<br><span class="small">${new Date(item.created_at).toLocaleString()}</span></td>
+            <td><strong>${item.customer}</strong><br><span class="small">${item.phone}</span><br><span class="small">${item.address}</span></td>
+            <td>${item.items.map((p) => `${p.name} × ${p.qty}`).join("<br>")}<br><span class="small">${item.campaign || "无活动"}</span></td>
+            <td>${money(item.total)}</td>
+            <td><span class="tag">${item.status}</span></td>
+            <td><button class="secondary" data-ship="${item.id}" type="button">发货</button></td>
+          </tr>
+        `).join("");
+      }
+
+      function renderAll() {
+        renderDashboard();
+        renderProducts();
+        renderCampaigns();
+        renderOrders();
+      }
+
+      document.querySelector("#productForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const item = values(event.currentTarget);
+        item.id = Date.now();
+        item.price = Number(item.price);
+        item.stock = Number(item.stock);
+        state.products.unshift(item);
+        write("products", state.products);
+        event.currentTarget.reset();
+        toast("商品已添加");
+        renderAll();
+      });
+
+      document.querySelector("#campaignForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const item = values(event.currentTarget);
+        item.id = Date.now();
+        state.campaigns.unshift(item);
+        write("campaigns", state.campaigns);
+        event.currentTarget.reset();
+        toast("活动已创建");
+        renderAll();
+      });
+
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-ship]");
+        if (!button) return;
+        const order = state.orders.find((item) => String(item.id) === button.dataset.ship);
+        order.status = "已发货";
+        write("orders", state.orders);
+        toast("订单已发货");
+        renderAll();
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>
